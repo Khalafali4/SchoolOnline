@@ -169,4 +169,57 @@ public class StudentRegistryTest {
         registry.clear();
         assertEquals(0, registry.getStudentCount());
     }
+    @Test
+void testFindStudentByEmail() {
+    StudentRegistry reg = new StudentRegistry();
+    Student john = new Student("STU01", "John", "john@school.edu", 20);
+    reg.addStudent(john);
+
+    assertEquals(john, reg.findStudentByEmail("john@school.edu"));
+    assertEquals(john, reg.findStudentByEmail("JOHN@SCHOOL.EDU"));
+    assertNull(reg.findStudentByEmail("unknown@school.edu"));
+    assertNull(reg.findStudentByEmail(null));
+    assertNull(reg.findStudentByEmail("   "));
+}
+
+@Test
+void testSearchFiltersByGpaRangeAndDomain() {
+    StudentRegistry reg = new StudentRegistry();
+    reg.addStudent(new Student("S1", "Alice", "alice@school.edu", 20, 3.9));
+    reg.addStudent(new Student("S2", "Bob", "bob@school.edu", 21, 3.0));
+    reg.addStudent(new Student("S3", "Charlie", "charlie@school.edu", 22, 2.2));
+
+    assertEquals(2, reg.findStudentsByGpaRange(3.0, 3.9).size());
+    assertTrue(reg.findStudentsByGpaRange(3.8, 3.2).isEmpty());
+    assertEquals(3, reg.findStudentsByEmailDomain("school.edu").size());
+    assertEquals(3, reg.findStudentsByEmailDomain("@SCHOOL.EDU").size());
+    assertTrue(reg.findStudentsByEmailDomain(null).isEmpty());
+}
+
+@Test
+void testRegistryStatisticsDistributionTopAndPercentile() {
+    StudentRegistry reg = new StudentRegistry();
+    reg.addStudent(new Student("S1", "A1", "a1@school.edu", 20, 3.9));
+    reg.addStudent(new Student("S2", "B1", "b1@school.edu", 20, 3.2));
+    reg.addStudent(new Student("S3", "C1", "c1@school.edu", 20, 2.1));
+    reg.addStudent(new Student("S4", "D1", "d1@school.edu", 20, 1.3));
+    reg.addStudent(new Student("S5", "F1", "f1@school.edu", 20, 0.5));
+
+    var dist = reg.getGpaDistribution();
+    assertEquals(1, dist.get("A"));
+    assertEquals(1, dist.get("B"));
+    assertEquals(1, dist.get("C"));
+    assertEquals(1, dist.get("D"));
+    assertEquals(1, dist.get("F"));
+
+    assertEquals(2, reg.getTopStudents(2).size());
+    assertEquals("A1", reg.getTopStudents(2).get(0).getName());
+    assertEquals(5, reg.getTopStudents(10).size());
+    assertTrue(reg.getTopStudents(0).isEmpty());
+
+    assertEquals(5, reg.getStudentsByGpaPercentile(0).size());
+    assertEquals(3, reg.getStudentsByGpaPercentile(50).size());
+    assertEquals(1, reg.getStudentsByGpaPercentile(100).size());
+    assertThrows(IllegalArgumentException.class, () -> reg.getStudentsByGpaPercentile(105));
+}
 }
